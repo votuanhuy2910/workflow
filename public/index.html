@@ -1179,6 +1179,64 @@
                 color: var(--pf);
                 margin-right: 6px;
             }
+            /* Phần đầu quy trình (tiêu đề, mô tả, tab) ghim khi cuộn */
+            .mhead {
+                position: sticky;
+                top: 0;
+                z-index: 5;
+                background: var(--card);
+                margin: -18px -18px 0;
+                padding: 18px 18px 2px;
+                border-radius: 18px 18px 0 0;
+                transition: box-shadow 0.2s, border-radius 0.2s;
+            }
+            .mhead.stuck {
+                border-radius: 0 0 14px 14px;
+                box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.25);
+            }
+            /* Khi đã ghim: ẩn mô tả cho gọn (trừ khi đang gõ mô tả) */
+            .mhead.stuck .desc-ro,
+            .mhead.stuck .fdesc:not(:focus) {
+                display: none;
+            }
+            .mhead.stuck .ttlrow {
+                margin-bottom: 8px !important;
+            }
+            .mhead.stuck .title-ro {
+                margin-bottom: 8px;
+            }
+            /* Danh sách quy trình bên trái ghim khi cuộn (màn hình rộng) */
+            @media (min-width: 761px) {
+                aside.card {
+                    position: sticky;
+                    top: 16px;
+                    align-self: start;
+                    max-height: calc(100vh - 32px);
+                    overflow: auto;
+                }
+            }
+            /* Swimlane: sơ đồ vừa phần màn hình còn lại, cuộn bên trong
+               để thanh cuộn ngang luôn thấy được */
+            .lanes-wrap {
+                max-height: max(280px, calc(100vh - var(--mh, 120px) - 20px));
+                overflow: auto;
+            }
+            @media print {
+                .mhead {
+                    position: static;
+                    margin: 0;
+                    padding: 0;
+                    box-shadow: none;
+                }
+                aside.card {
+                    position: static;
+                    max-height: none;
+                }
+                .lanes-wrap {
+                    max-height: none;
+                    overflow: visible;
+                }
+            }
         </style>
     </head>
     <body>
@@ -1808,7 +1866,7 @@
                     return;
                 }
                 const es = editId ? f.steps.find((s) => s.id === editId) : null;
-                m.innerHTML = `${
+                m.innerHTML = `<div class="mhead">${
                     w
                         ? `<div class="ttlrow" style="margin-bottom:12px"><div style="display:flex;gap:8px;align-items:center">
     <input class="title" id="ttl" placeholder="Nhập tiêu đề quy trình…" value="${esc(f.title)}">
@@ -1819,7 +1877,7 @@
   <h2 class="print-title">${esc(f.title)}</h2>
   ${f.desc ? `<p class="desc-ro${w ? " pdesc" : ""}">${esc(f.desc)}</p>` : ""}
   <div class="print-only mu">In ngày ${new Date().toLocaleDateString("vi-VN")}</div>
-  <div class="viewtabs"><button class="ico${view === "list" ? " pri" : ""}" data-v="list">☰ Danh sách</button><button class="ico${view === "lane" ? " pri" : ""}" data-v="lane">▦ Swimlane</button><span style="flex:1"></span><button class="ico" id="prt">🖨 In / Xuất PDF</button></div>
+  <div class="viewtabs"><button class="ico${view === "list" ? " pri" : ""}" data-v="list">☰ Danh sách</button><button class="ico${view === "lane" ? " pri" : ""}" data-v="lane">▦ Swimlane</button><span style="flex:1"></span><button class="ico" id="prt">🖨 In / Xuất PDF</button></div></div>
   <div id="steps"></div>
   ${
       w && view === "list"
@@ -2453,6 +2511,17 @@
             window.addEventListener("resize", () =>
                 document.querySelectorAll(".lanes-wrap").forEach(drawArrows),
             );
+            /* Đánh dấu phần đầu đã ghim (để đổ bóng, thu gọn) và ghi lại chiều cao
+               của nó vào --mh để sơ đồ Swimlane vừa phần màn hình còn lại */
+            function updateHead() {
+                const m = $("main"),
+                    h = m.querySelector(".mhead");
+                if (!h) return;
+                h.classList.toggle("stuck", m.getBoundingClientRect().top < 0);
+                m.style.setProperty("--mh", h.offsetHeight + "px");
+            }
+            window.addEventListener("scroll", updateHead, { passive: true });
+            window.addEventListener("resize", updateHead);
             /* In / xuất PDF một quy trình (chọn "Lưu dạng PDF" trong hộp thoại in) */
             async function printFlow(f) {
                 const imgs = [...document.querySelectorAll("#main img")];
@@ -2503,6 +2572,7 @@
                 renderBar();
                 renderFlows();
                 renderMain();
+                updateHead();
                 animate = false;
                 newId = null;
             }
