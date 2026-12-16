@@ -36,6 +36,7 @@ module.exports = async (req, res) => {
       const flows = list.map((f) => ({
         id: str(f.id, 40),
         title: str(f.title, 200),
+        desc: str(f.desc, 2000).trim(),
         steps: (Array.isArray(f.steps) ? f.steps : []).slice(0, 100).map((s) => ({
           id: str(s.id, 40), name: str(s.name, 200), owner: str(s.owner, 200), note: str(s.note, 2000),
           img: IMG.test(String(s.img || '')) ? String(s.img) : '',

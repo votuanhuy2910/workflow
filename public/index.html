@@ -54,8 +54,19 @@ dialog{border:1px solid var(--bd);border-radius:12px;background:var(--card);colo
 dialog.wide{width:min(94vw,640px)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 .dlg{display:grid;gap:8px}
-.pic{display:block;max-width:100%;max-height:360px;border-radius:8px;margin-top:8px;border:1px solid var(--bd)}
-.thumb{height:48px;border-radius:6px;border:1px solid var(--bd);vertical-align:middle}
+.pic{display:block;width:auto;max-width:min(100%,220px);height:auto;max-height:140px;object-fit:cover;border-radius:8px;margin-top:8px;border:1px solid var(--bd);cursor:zoom-in}
+.pic:hover{box-shadow:0 0 0 2px var(--ac)}
+.thumb{height:48px;border-radius:6px;border:1px solid var(--bd);vertical-align:middle;cursor:zoom-in}
+textarea{resize:vertical;min-height:42px}
+.fdesc{border:1px solid transparent;background:transparent;padding:4px 8px;color:var(--mu);font-size:14px;resize:none;overflow:hidden;min-height:0}
+.fdesc:hover{border-color:var(--bd)}
+.desc-ro{color:var(--mu);white-space:pre-wrap;margin:-6px 0 14px;font-size:14px}
+.pdesc{display:none}
+dialog.lightbox{padding:0;border:0;background:transparent;width:auto;max-width:94vw;max-height:92vh;overflow:visible}
+dialog.lightbox::backdrop{background:rgba(0,0,0,.8)}
+.lightbox img{display:block;max-width:94vw;max-height:88vh;border-radius:10px;background:#fff;cursor:zoom-out}
+.lightbox .lb-cap{color:#fff;text-align:center;font-size:13px;margin-top:6px}
+.lightbox .lb-x{position:absolute;top:-14px;right:-14px;width:32px;height:32px;border-radius:50%;background:var(--card);color:var(--tx);box-shadow:0 2px 8px rgba(0,0,0,.3);padding:0}
 .imgrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .btnlike{border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer}
 .title-ro{font-size:20px;margin:0 0 12px}
@@ -136,7 +147,8 @@ button:hover{background:var(--acs);border-color:transparent}
  .print-title{display:block;font-size:22px;margin:0 0 4px}
  .print-only{display:block;margin-bottom:14px}
  .step,.lane-card{break-inside:avoid}
- .pic{opacity:1!important;max-height:240px}
+ .pic{opacity:1!important;max-height:240px;max-width:100%;object-fit:contain}
+ .pdesc{display:block!important;margin:0 0 6px}
  .lanes-wrap{overflow:visible}
 }
 .tbl-wrap{overflow-x:auto;margin-top:8px;max-width:100%}
@@ -261,6 +273,7 @@ button:hover{background:var(--acs);border-color:transparent}
   <div class="mu" id="cfMsg"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button id="cfNo">Hủy</button><button class="dg" id="cfYes">Xóa</button></div>
 </div></dialog>
+<dialog id="imgDlg" class="lightbox" aria-label="Xem hình"><button class="ico lb-x" data-close aria-label="Đóng">✕</button><img id="imgBig" alt=""><div class="lb-cap" id="imgCap"></div></dialog>
 <div id="toasts" aria-live="polite"></div>
 
 <script>
@@ -320,7 +333,7 @@ async function sync(){
   if(saving||saveT||document.hidden||$('cflDlg').open||!$('main'))return;
   try{
     const r=await api('/api/flows?check=1');if(r.version===ver)return;
-    if(canWrite()&&(editId||['#sn','#so','#sd'].some(x=>$('main').querySelector(x)?.value)))return;
+    if(canWrite()&&(editId||['ttl','fdesc'].includes(document.activeElement?.id)||['#sn','#so','#sd'].some(x=>$('main').querySelector(x)?.value)))return;
     const f=await api('/api/flows');S.flows=f.flows;ver=f.version;
     if(!S.flows.find(x=>x.id===S.sel))S.sel=S.flows[0]?.id||null;
     render();if(canWrite())toast('Dữ liệu vừa được người khác cập nhật','info');
@@ -373,17 +386,19 @@ function renderFlows(){
   });
   if(!S.flows.length)box.innerHTML='<div class="empty">Chưa có quy trình nào.</div>';
 }
-function prevHTML(){return form.img?`<img class="thumb" src="${imgUrl(form.img)}" alt=""> <button type="button" class="ico dg" id="rmImg">Xóa hình</button>`:''}
+function prevHTML(){return form.img?`<img class="thumb" src="${imgUrl(form.img)}" alt="Hình minh họa" title="Bấm để xem hình lớn"> <button type="button" class="ico dg" id="rmImg">Xóa hình</button>`:''}
 function renderMain(){
   const m=$('main'),f=cur(),w=canWrite();
   m.classList.remove('out');m.classList.toggle('enter',animate);
   if(!f){m.innerHTML='<div class="empty">'+(w?'Chọn hoặc tạo một quy trình để bắt đầu.':'Chưa có quy trình nào.')+'</div>';return}
   const es=editId?f.steps.find(s=>s.id===editId):null;
-  m.innerHTML=`${w?`<div class="ttlrow" style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+  m.innerHTML=`${w?`<div class="ttlrow" style="margin-bottom:12px"><div style="display:flex;gap:8px;align-items:center">
     <input class="title" id="ttl" placeholder="Nhập tiêu đề quy trình…" value="${esc(f.title)}">
-    <button class="dg" id="df">Xóa quy trình</button></div>`
+    <button class="dg" id="df">Xóa quy trình</button></div>
+    <textarea class="fdesc" id="fdesc" rows="1" placeholder="Thêm mô tả cho quy trình (không bắt buộc)…">${esc(f.desc)}</textarea></div>`
     :`<h2 class="title-ro">${esc(f.title)}</h2>`}
   <h2 class="print-title">${esc(f.title)}</h2>
+  ${f.desc?`<p class="desc-ro${w?' pdesc':''}">${esc(f.desc)}</p>`:''}
   <div class="print-only mu">In ngày ${new Date().toLocaleDateString('vi-VN')}</div>
   <div class="viewtabs"><button class="ico${view==='list'?' pri':''}" data-v="list">☰ Danh sách</button><button class="ico${view==='lane'?' pri':''}" data-v="lane">▦ Swimlane</button><span style="flex:1"></span><button class="ico" id="prt">🖨 In / Xuất PDF</button></div>
   <div id="steps"></div>
@@ -404,7 +419,7 @@ function renderMain(){
     const d=document.createElement('div');d.className='step p'+(OW.indexOf(s.owner||'')%6)+(s.id===newId?' pop':'');d.style.setProperty('--i',i);
     d.innerHTML=`${w?'<span class="grip" title="Kéo để đổi thứ tự">⠿</span>':''}<div class="num">${i+1}</div>
       <div class="body"><div><strong>${esc(s.name)}</strong></div>${s.owner?`<span class="own">${esc(s.owner)}</span>`:''}${s.note?`<div class="note">${esc(s.note)}</div>`:''}${tableHTML(s.table)}
-      ${s.img?`<a href="${imgUrl(s.img)}" target="_blank" rel="noopener"><img class="pic" onload="this.classList.add('ok')" loading="lazy" src="${imgUrl(s.img)}" alt="${esc(s.name)}"></a>`:''}</div>
+      ${s.img?`<img class="pic" onload="this.classList.add('ok')" loading="lazy" src="${imgUrl(s.img)}" alt="${esc(s.name)}" title="Bấm để xem hình lớn">`:''}</div>
       ${w?`<div class="acts"><button class="ico" data-a="up">▲</button><button class="ico" data-a="dn">▼</button><button class="ico" data-a="ed">Sửa</button>
       <button class="ico dg" data-a="del">Xóa</button></div>`:''}`;
     d.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
@@ -422,6 +437,8 @@ function renderMain(){
   if(!w)return;
   const q=s=>m.querySelector(s);
   q('#ttl').onchange=e=>{f.title=e.target.value;persist('Lưu thành công');renderFlows()};
+  const fd=q('#fdesc'),grow=()=>{fd.style.height='auto';fd.style.height=fd.scrollHeight+'px'};grow();
+  fd.oninput=grow;fd.onchange=e=>{f.desc=e.target.value.trim();persist('Lưu thành công')};
   q('#df').onclick=async()=>{
     if(!await confirmBox('Bạn có muốn xóa quy trình “'+(f.title||'chưa đặt tên')+'” cùng toàn bộ các bước?'))return;
     await fadeOut(m);S.flows=S.flows.filter(x=>x.id!==f.id);S.sel=S.flows[0]?.id||null;resetForm();animate=true;persist('Xóa thành công');render();
@@ -659,6 +676,11 @@ document.querySelectorAll('dialog').forEach(d=>{
   d.addEventListener('click',e=>{if(e.target===d)d.close()});
   d.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>d.close());
 });
+/* Xem hình lớn ngay trên trang */
+function openImg(src,cap){$('imgBig').src=src;$('imgBig').alt=cap||'';$('imgCap').textContent=cap||'';$('imgDlg').showModal()}
+$('imgBig').onclick=()=>$('imgDlg').close();
+$('imgDlg').addEventListener('close',()=>{$('imgBig').removeAttribute('src')});
+$('main').addEventListener('click',e=>{const i=e.target.closest('img.pic,img.thumb');if(i)openImg(i.src,i.alt)});
 $('loginBtn').onclick=()=>{$('lerr').textContent='';$('loginDlg').showModal();$('lu').focus()};
 $('loginForm').onsubmit=async e=>{
   e.preventDefault();$('lerr').textContent='';

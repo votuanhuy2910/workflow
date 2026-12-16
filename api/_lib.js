@@ -115,6 +115,8 @@ function diffFlows(a, b) {
       continue;
     }
     if (o.title !== f.title) out.push({ op: 'edit', scope: 'flow', flow: T(f), details: ['Tiêu đề: ' + val(o.title) + ' → ' + val(f.title)] });
+    const od = o.desc || '', nd = f.desc || '';
+    if (od !== nd) out.push({ op: 'edit', scope: 'flow', flow: T(f), details: [!od ? 'Thêm mô tả: ' + val(nd) : !nd ? 'Xóa mô tả: ' + val(od) : 'Mô tả: ' + val(od) + ' → ' + val(nd)] });
     const OS = new Map(o.steps.map((s) => [s.id, s])), NS = new Map(f.steps.map((s) => [s.id, s]));
     for (const s of f.steps) {
       const p = OS.get(s.id);
