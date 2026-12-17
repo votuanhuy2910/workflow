@@ -1188,7 +1188,9 @@
                 margin: -18px -18px 0;
                 padding: 18px 18px 2px;
                 border-radius: 18px 18px 0 0;
-                transition: box-shadow 0.2s, border-radius 0.2s;
+                transition:
+                    box-shadow 0.2s,
+                    border-radius 0.2s;
             }
             .mhead.stuck {
                 border-radius: 0 0 14px 14px;
@@ -1877,7 +1879,7 @@
   <h2 class="print-title">${esc(f.title)}</h2>
   ${f.desc ? `<p class="desc-ro${w ? " pdesc" : ""}">${esc(f.desc)}</p>` : ""}
   <div class="print-only mu">In ngày ${new Date().toLocaleDateString("vi-VN")}</div>
-  <div class="viewtabs"><button class="ico${view === "list" ? " pri" : ""}" data-v="list">☰ Danh sách</button><button class="ico${view === "lane" ? " pri" : ""}" data-v="lane">▦ Swimlane</button><span style="flex:1"></span><button class="ico" id="prt">🖨 In / Xuất PDF</button></div></div>
+  <div class="viewtabs"><button class="ico${view === "list" ? " pri" : ""}" data-v="list">☰ Danh sách</button><button class="ico${view === "lane" ? " pri" : ""}" data-v="lane">▦ Swimlane</button><span style="flex:1"></span></div></div>
   <div id="steps"></div>
   ${
       w && view === "list"
