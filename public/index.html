@@ -1879,7 +1879,7 @@
   <h2 class="print-title">${esc(f.title)}</h2>
   ${f.desc ? `<p class="desc-ro${w ? " pdesc" : ""}">${esc(f.desc)}</p>` : ""}
   <div class="print-only mu">In ngày ${new Date().toLocaleDateString("vi-VN")}</div>
-  <div class="viewtabs"><button class="ico${view === "list" ? " pri" : ""}" data-v="list">☰ Danh sách</button><button class="ico${view === "lane" ? " pri" : ""}" data-v="lane">▦ Swimlane</button><span style="flex:1"></span></div></div>
+  <div class="viewtabs"><button class="ico${view === "list" ? " pri" : ""}" data-v="list">☰ Danh sách</button><button class="ico${view === "lane" ? " pri" : ""}" data-v="lane">▦ Swimlane</button><span style="flex:1"></span><button class="ico" id="prt">🖨 In / Xuất PDF</button></div></div>
   <div id="steps"></div>
   ${
       w && view === "list"
