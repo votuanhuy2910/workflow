@@ -20,7 +20,7 @@ module.exports = async (req, res) => {
   try {
     // Ai cũng xem được (viewer), trừ khi bật HUB_ONLY. ?check=1 chỉ trả về số phiên bản để kiểm tra có thay đổi không
     if (req.method === 'GET') {
-      if (HUB_ONLY && !(await getUser(req))) return res.status(401).json({ error: 'Hãy mở ứng dụng này từ UEH Admin Hub' });
+      if (HUB_ONLY && !(await getUser(req))) return res.status(401).json({ error: 'Hãy đăng nhập bằng tài khoản UEH Admin Hub' });
       if (req.query.check) return res.json({ version: await getVersion() });
       const [flows, version] = await Promise.all([redis.get('flows'), getVersion()]);
       return res.json({ flows: flows || [], version });

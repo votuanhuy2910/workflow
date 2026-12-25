@@ -25,6 +25,26 @@ async function hubCall(body) {
   if (!r.ok) throw new Error('Máy chủ của Hub đang lỗi (' + r.status + ')');
   return r.json();
 }
+// Đăng nhập bằng tài khoản Hub ngay trên website. Trả về { user, grant } hoặc { status, error }.
+const HUB_ERR = {
+  login: 'Sai tên đăng nhập hoặc mật khẩu',
+  locked: 'Nhập sai quá nhiều lần. Hãy thử lại sau 5 phút',
+  inactive: 'Tài khoản này đang bị khóa. Hãy liên hệ quản trị viên',
+  forbidden: 'Tài khoản của bạn chưa được giao ứng dụng này. Hãy liên hệ quản trị viên',
+};
+async function hubLogin(username, password) {
+  try {
+    const r = await fetch(HUB_URL + '/api/verify', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ app: HUB_APP, username, password }), signal: AbortSignal.timeout(10000),
+    });
+    const d = await r.json();
+    if (r.ok) return d;
+    if (HUB_ERR[d.error]) return { status: r.status, error: HUB_ERR[d.error] };
+    console.error('hub login', r.status, d.error);
+  } catch (e) { console.error('hub login', e); }
+  return { status: 502, error: 'Không kết nối được máy chủ của Hub. Hãy thử lại sau' };
+}
 // Quyền hiện tại của phiên mở từ Hub; nhớ 2 phút để không phải hỏi Hub ở mỗi lần gọi
 async function hubRole(grant) {
   const key = 'hub:' + crypto.createHash('sha256').update(grant).digest('hex');
@@ -203,4 +223,4 @@ async function commit(flows, expect, user, summary) {
   return { version: n };
 }
 
-module.exports = { hubCall, HUB_ONLY, redis, makeToken, getUser, newPw, hashPw, same, sessionCookie, getVersion, commit, MAX_HIST };
+module.exports = { hubCall, hubLogin, HUB_ONLY, redis, makeToken, getUser, newPw, hashPw, same, sessionCookie, getVersion, commit, MAX_HIST };
