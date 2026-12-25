@@ -1268,6 +1268,7 @@
         <dialog id="loginDlg">
             <form class="dlg" id="loginForm">
                 <strong>Đăng nhập</strong>
+                <div class="mu" id="lhint"></div>
                 <input
                     id="lu"
                     placeholder="Tên đăng nhập"
@@ -1816,8 +1817,8 @@
                 if (!w.hidden)
                     w.textContent =
                         me.username + " · " + (isAdmin() ? "Admin" : "Editor");
-                $("loginBtn").hidden = !!me || hubOnly;
-                $("logoutBtn").hidden = !me || !!me.hub;
+                $("loginBtn").hidden = !!me;
+                $("logoutBtn").hidden = !me;
                 $("pwBtn").hidden = !me || !!me.fixed || !!me.hub;
                 $("histBtn").hidden = !canWrite();
                 $("usersBtn").hidden = !isAdmin() || hubOnly;
@@ -2618,11 +2619,23 @@
                 const i = e.target.closest("img.pic,img.thumb");
                 if (i) openImg(i.src, i.alt);
             });
-            $("loginBtn").onclick = () => {
+            const openLogin = () => {
                 $("lerr").textContent = "";
-                $("loginDlg").showModal();
+                $("lhint").textContent = hubOnly
+                    ? "Dùng tài khoản UEH Admin Hub do quản trị viên cấp."
+                    : "Dùng tài khoản UEH Admin Hub hoặc tài khoản riêng của trang này.";
+                if (!$("loginDlg").open) $("loginDlg").showModal();
                 $("lu").focus();
             };
+            $("loginBtn").onclick = openLogin;
+            // Chỉ người của Hub được xem: thay nội dung bằng lời mời đăng nhập
+            function showLocked() {
+                S = { sel: null, flows: [] };
+                render();
+                $("main").innerHTML =
+                    '<div class="empty"><h2 style="justify-content: center">Đăng nhập để xem quy trình</h2><p>Trang này dành cho người được giao trong UEH Admin Hub.</p><button class="pri" id="lockBtn">Đăng nhập</button></div>';
+                $("lockBtn").onclick = openLogin;
+            }
             $("loginForm").onsubmit = async (e) => {
                 e.preventDefault();
                 $("lerr").textContent = "";
@@ -2637,7 +2650,7 @@
                     me = d.user;
                     $("lp").value = "";
                     $("loginDlg").close();
-                    render();
+                    await load();
                     toast("Đăng nhập thành công");
                 } catch (x) {
                     $("lerr").textContent = x.message;
@@ -2648,7 +2661,8 @@
                 me = null;
                 document.querySelectorAll("dialog").forEach((d) => d.close());
                 resetForm();
-                render();
+                if (hubOnly) showLocked();
+                else render();
             };
 
             /* Đổi mật khẩu (mọi tài khoản đã đăng nhập) */
@@ -2927,6 +2941,11 @@
                     me = a.user;
                     hubOnly = !!a.hubOnly;
                     renderBar();
+                    if (hubOnly && !me) {
+                        showLocked();
+                        openLogin();
+                        return;
+                    }
                     const f = await api("/api/flows");
                     S.flows = f.flows;
                     ver = f.version || 0;

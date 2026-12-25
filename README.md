@@ -33,10 +33,10 @@ package.json
 - Admin gốc (khai báo bằng biến môi trường) đổi mật khẩu qua `ADMIN_PASSWORD`.
 
 ## Đăng nhập từ UEH Admin Hub
-Mở ứng dụng trong Hub thì không phải đăng nhập lại. Quyền lấy từ mục **Người dùng** của Hub: Quản trị → Admin, *Được sửa* → Editor, *Chỉ xem* → Viewer. Đổi hoặc thu quyền có hiệu lực sau tối đa 2 phút.
+Mở ứng dụng trong Hub thì không phải đăng nhập lại. Vào thẳng website (kể cả trên điện thoại) thì bấm **Đăng nhập** và dùng tên đăng nhập, mật khẩu của Hub. Quyền lấy từ mục **Người dùng** của Hub: Quản trị → Admin, *Được sửa* → Editor, *Chỉ xem* → Viewer. Đổi hoặc thu quyền có hiệu lực sau tối đa 2 phút.
 
 Biến môi trường (đều không bắt buộc):
-- `HUB_ONLY=1` – chỉ cho vào qua Hub: tắt tài khoản riêng và không cho xem khi chưa đăng nhập. Bật sau khi đã thử mở từ Hub thành công.
+- `HUB_ONLY=1` – chỉ dành cho người của Hub: tắt tài khoản riêng và không cho xem khi chưa đăng nhập. Bật sau khi đã thử mở từ Hub thành công.
 - `HUB_URL` – máy chủ tài khoản, mặc định `https://admin-hub-sync.vercel.app`
 - `HUB_APP` – mã ứng dụng trong Hub, mặc định `quy-trinh`
 

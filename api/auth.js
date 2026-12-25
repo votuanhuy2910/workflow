@@ -1,4 +1,4 @@
-const { redis, makeToken, getUser, hashPw, newPw, same, sessionCookie, HUB_ONLY } = require('./_lib');
+const { redis, makeToken, getUser, hashPw, newPw, same, sessionCookie, HUB_ONLY, hubLogin } = require('./_lib');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -11,17 +11,22 @@ module.exports = async (req, res) => {
       return res.json({ ok: true });
     }
     if (action === 'login' && req.method === 'POST') {
-      if (HUB_ONLY) return res.status(403).json({ error: 'Hãy mở ứng dụng này từ UEH Admin Hub' });
-      const { username = '', password = '' } = req.body || {};
+      const username = String((req.body || {}).username || '').trim(), password = String((req.body || {}).password || '');
+      if (!username || !password) return res.status(400).json({ error: 'Hãy nhập tên đăng nhập và mật khẩu' });
+      // Tài khoản riêng của trang này trước (tắt khi HUB_ONLY), không khớp thì thử tài khoản Hub
       let ok = false;
-      if (process.env.ADMIN_USER && username === process.env.ADMIN_USER) {
+      if (!HUB_ONLY && process.env.ADMIN_USER && username === process.env.ADMIN_USER) {
         ok = same(password, process.env.ADMIN_PASSWORD || '');
-      } else {
+      } else if (!HUB_ONLY) {
         const rec = await redis.hget('users', username);
         ok = !!rec && same(hashPw(password, rec.salt), rec.hash);
       }
-      if (!ok) return res.status(401).json({ error: 'Sai tên đăng nhập hoặc mật khẩu' });
-      const token = makeToken(username);
+      let token = ok && makeToken(username);
+      if (!ok) {
+        const d = await hubLogin(username, password);
+        if (!d.grant) return res.status(d.status).json({ error: d.error });
+        token = makeToken(d.user.username, d.grant);
+      }
       res.setHeader('Set-Cookie', sessionCookie(token));
       return res.json({ user: await getUser({ headers: { cookie: 'sid=' + token } }) });
     }
