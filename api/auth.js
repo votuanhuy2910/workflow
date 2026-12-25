@@ -1,16 +1,17 @@
-const { redis, makeToken, getUser, hashPw, newPw, same, sessionCookie } = require('./_lib');
+const { redis, makeToken, getUser, hashPw, newPw, same, sessionCookie, HUB_ONLY } = require('./_lib');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const action = req.query.action;
   try {
     if (!process.env.SESSION_SECRET) return res.status(500).json({ error: 'Thiếu biến môi trường SESSION_SECRET' });
-    if (action === 'me') return res.json({ user: await getUser(req) });
+    if (action === 'me') return res.json({ user: await getUser(req), hubOnly: HUB_ONLY });
     if (action === 'logout') {
       res.setHeader('Set-Cookie', sessionCookie('', 0));
       return res.json({ ok: true });
     }
     if (action === 'login' && req.method === 'POST') {
+      if (HUB_ONLY) return res.status(403).json({ error: 'Hãy mở ứng dụng này từ UEH Admin Hub' });
       const { username = '', password = '' } = req.body || {};
       let ok = false;
       if (process.env.ADMIN_USER && username === process.env.ADMIN_USER) {
@@ -28,6 +29,7 @@ module.exports = async (req, res) => {
     if (action === 'password' && req.method === 'POST') {
       const me = await getUser(req);
       if (!me) return res.status(401).json({ error: 'Bạn chưa đăng nhập' });
+      if (me.hub) return res.status(400).json({ error: 'Tài khoản này quản lý ở UEH Admin Hub' });
       if (me.fixed) return res.status(400).json({ error: 'Admin gốc đổi mật khẩu qua biến môi trường ADMIN_PASSWORD' });
       const { current = '', next = '' } = req.body || {};
       if (next.length < 6) return res.status(400).json({ error: 'Mật khẩu mới tối thiểu 6 ký tự' });

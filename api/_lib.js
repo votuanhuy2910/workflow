@@ -8,8 +8,37 @@ const redis = new Redis({
 const SECRET = process.env.SESSION_SECRET || '';
 const sign = (p) => crypto.createHmac('sha256', SECRET).update(p).digest('base64url');
 
-function makeToken(username) {
-  const p = Buffer.from(JSON.stringify({ u: username, exp: Date.now() + 7 * 864e5 })).toString('base64url');
+// ---------- Đăng nhập từ UEH Admin Hub ----------
+const HUB_URL = (process.env.HUB_URL || 'https://admin-hub-sync.vercel.app').replace(/\/$/, '');
+const HUB_APP = process.env.HUB_APP || 'quy-trinh';
+// HUB_ONLY=1: chỉ vào được qua Hub; tắt tài khoản riêng và không cho xem khi chưa đăng nhập
+const HUB_ONLY = process.env.HUB_ONLY === '1';
+const HUB_ROLE = { admin: 'admin', edit: 'editor', view: 'viewer' };
+
+// Gọi máy chủ của Hub. Trả về null nếu bị từ chối (hết hạn, bị khóa, bị thu quyền); lỗi mạng thì throw.
+async function hubCall(body) {
+  const r = await fetch(HUB_URL + '/api/verify', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...body, app: HUB_APP }), signal: AbortSignal.timeout(8000),
+  });
+  if ([400, 401, 403].includes(r.status)) return null;
+  if (!r.ok) throw new Error('Máy chủ của Hub đang lỗi (' + r.status + ')');
+  return r.json();
+}
+// Quyền hiện tại của phiên mở từ Hub; nhớ 2 phút để không phải hỏi Hub ở mỗi lần gọi
+async function hubRole(grant) {
+  const key = 'hub:' + crypto.createHash('sha256').update(grant).digest('hex');
+  const cached = await redis.get(key);
+  if (cached) return cached === 'none' ? null : cached;
+  const d = await hubCall({ grant });
+  const role = (d && HUB_ROLE[d.level]) || null;
+  await redis.set(key, role || 'none', { ex: 120 });
+  return role;
+}
+
+// grant: giấy phép của Hub, chỉ có ở phiên mở từ Hub
+function makeToken(username, grant) {
+  const p = Buffer.from(JSON.stringify({ u: username, h: grant, exp: Date.now() + 7 * 864e5 })).toString('base64url');
   return p + '.' + sign(p);
 }
 function readToken(t) {
@@ -20,7 +49,7 @@ function readToken(t) {
   if (s.length !== e.length || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(e))) return null;
   try {
     const d = JSON.parse(Buffer.from(p, 'base64url').toString());
-    return d.exp > Date.now() ? d.u : null;
+    return d.exp > Date.now() ? d : null;
   } catch { return null; }
 }
 function getCookie(req, name) {
@@ -37,8 +66,14 @@ const same = (a, b) => {
 
 // Trả về { username, role } hoặc null (chưa đăng nhập = viewer)
 async function getUser(req) {
-  const u = readToken(getCookie(req, 'sid'));
-  if (!u) return null;
+  const d = readToken(getCookie(req, 'sid'));
+  if (!d) return null;
+  const u = d.u;
+  if (d.h) {
+    const role = await hubRole(d.h);
+    return role ? { username: u, role, hub: true } : null;
+  }
+  if (HUB_ONLY) return null;
   if (process.env.ADMIN_USER && u === process.env.ADMIN_USER) return { username: u, role: 'admin', fixed: true };
   const rec = await redis.hget('users', u);
   return rec ? { username: u, role: rec.role } : null;
@@ -168,4 +203,4 @@ async function commit(flows, expect, user, summary) {
   return { version: n };
 }
 
-module.exports = { redis, makeToken, getUser, newPw, hashPw, same, sessionCookie, getVersion, commit, MAX_HIST };
+module.exports = { hubCall, HUB_ONLY, redis, makeToken, getUser, newPw, hashPw, same, sessionCookie, getVersion, commit, MAX_HIST };

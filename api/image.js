@@ -1,18 +1,19 @@
 const crypto = require('crypto');
-const { redis, getUser } = require('./_lib');
+const { redis, getUser, HUB_ONLY } = require('./_lib');
 const ID = /^[a-z0-9]{6,40}$/;
 const PREFIX = 'data:image/jpeg;base64,';
 
 module.exports = async (req, res) => {
   try {
-    // Ai cũng xem được ảnh
+    // Ai cũng xem được ảnh, trừ khi bật HUB_ONLY
     if (req.method === 'GET') {
+      if (HUB_ONLY && !(await getUser(req))) return res.status(401).end();
       const id = String(req.query.id || '');
       if (!ID.test(id)) return res.status(400).end();
       const b64 = await redis.get('img:' + id);
       if (!b64) return res.status(404).end();
       res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.setHeader('Cache-Control', (HUB_ONLY ? 'private' : 'public') + ', max-age=31536000, immutable');
       return res.status(200).send(Buffer.from(String(b64), 'base64'));
     }
     // Chỉ Admin / Editor được tải ảnh lên (ảnh đã nén JPEG ở trình duyệt)
