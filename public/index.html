@@ -1562,6 +1562,7 @@
                 );
             let S = { sel: null, flows: [] },
                 me = null,
+                hubOnly = false,
                 editId = null,
                 saveT,
                 form = { img: "", table: null },
@@ -1815,11 +1816,11 @@
                 if (!w.hidden)
                     w.textContent =
                         me.username + " · " + (isAdmin() ? "Admin" : "Editor");
-                $("loginBtn").hidden = !!me;
-                $("logoutBtn").hidden = !me;
-                $("pwBtn").hidden = !me || !!me.fixed;
+                $("loginBtn").hidden = !!me || hubOnly;
+                $("logoutBtn").hidden = !me || !!me.hub;
+                $("pwBtn").hidden = !me || !!me.fixed || !!me.hub;
                 $("histBtn").hidden = !canWrite();
-                $("usersBtn").hidden = !isAdmin();
+                $("usersBtn").hidden = !isAdmin() || hubOnly;
                 $("addFlow").hidden = !canWrite();
                 $("hint").hidden = !canWrite();
             }
@@ -2922,11 +2923,11 @@
             /* Khởi động */
             async function load() {
                 try {
-                    const [a, f] = await Promise.all([
-                        api("/api/auth?action=me"),
-                        api("/api/flows"),
-                    ]);
+                    const a = await api("/api/auth?action=me");
                     me = a.user;
+                    hubOnly = !!a.hubOnly;
+                    renderBar();
+                    const f = await api("/api/flows");
                     S.flows = f.flows;
                     ver = f.version || 0;
                     if (!S.flows.find((x) => x.id === S.sel))

@@ -1,4 +1,4 @@
-const { redis, getUser, getVersion, commit } = require('./_lib');
+const { redis, getUser, getVersion, commit, HUB_ONLY } = require('./_lib');
 const str = (v, n) => String(v ?? '').slice(0, n);
 const IMG = /^[a-z0-9]{6,40}$/;
 const span = (v) => Math.min(20, Math.max(1, parseInt(v, 10) || 1));
@@ -18,8 +18,9 @@ function cleanTable(t) {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
-    // Ai cũng xem được (viewer). ?check=1 chỉ trả về số phiên bản để kiểm tra có thay đổi không
+    // Ai cũng xem được (viewer), trừ khi bật HUB_ONLY. ?check=1 chỉ trả về số phiên bản để kiểm tra có thay đổi không
     if (req.method === 'GET') {
+      if (HUB_ONLY && !(await getUser(req))) return res.status(401).json({ error: 'Hãy mở ứng dụng này từ UEH Admin Hub' });
       if (req.query.check) return res.json({ version: await getVersion() });
       const [flows, version] = await Promise.all([redis.get('flows'), getVersion()]);
       return res.json({ flows: flows || [], version });

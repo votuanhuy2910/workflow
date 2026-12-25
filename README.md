@@ -8,6 +8,7 @@ public/index.html   Giao diện
 api/_lib.js         Redis, phiên đăng nhập, băm mật khẩu
 api/auth.js         Đăng nhập / đăng xuất / me
 api/flows.js        GET (ai cũng xem) · PUT (Admin/Editor)
+api/hub-login.js    Nhận đăng nhập từ UEH Admin Hub
 api/users.js        Quản lý người dùng (chỉ Admin)
 api/history.js      Lịch sử thay đổi (xem: Admin/Editor · khôi phục: Admin)
 api/image.js        Xem ảnh (ai cũng xem) · tải ảnh lên (Admin/Editor)
@@ -30,6 +31,14 @@ package.json
 - **Editor**: thêm/sửa/xóa/kéo thả quy trình, bước và hình minh họa; có nút **Đổi mật khẩu**.
 - **Admin**: như Editor, cộng thêm nút **Phân quyền** để quản lý người dùng.
 - Admin gốc (khai báo bằng biến môi trường) đổi mật khẩu qua `ADMIN_PASSWORD`.
+
+## Đăng nhập từ UEH Admin Hub
+Mở ứng dụng trong Hub thì không phải đăng nhập lại. Quyền lấy từ mục **Người dùng** của Hub: Quản trị → Admin, *Được sửa* → Editor, *Chỉ xem* → Viewer. Đổi hoặc thu quyền có hiệu lực sau tối đa 2 phút.
+
+Biến môi trường (đều không bắt buộc):
+- `HUB_ONLY=1` – chỉ cho vào qua Hub: tắt tài khoản riêng và không cho xem khi chưa đăng nhập. Bật sau khi đã thử mở từ Hub thành công.
+- `HUB_URL` – máy chủ tài khoản, mặc định `https://admin-hub-sync.vercel.app`
+- `HUB_APP` – mã ứng dụng trong Hub, mặc định `quy-trinh`
 
 ## Hình minh họa
 Mỗi bước có thể kèm 1 hình. Ảnh được nén thành JPEG (tối đa 1000px) ngay trên trình duyệt rồi lưu trong Redis (khóa `img:<id>`). Ảnh không còn bước nào dùng sẽ tự bị xóa khi lưu.

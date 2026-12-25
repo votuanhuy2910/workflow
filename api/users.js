@@ -1,4 +1,4 @@
-const { redis, getUser, newPw } = require('./_lib');
+const { redis, getUser, newPw, HUB_ONLY } = require('./_lib');
 const ROLES = ['viewer', 'editor', 'admin'];
 
 module.exports = async (req, res) => {
@@ -6,6 +6,8 @@ module.exports = async (req, res) => {
   try {
     const me = await getUser(req);
     if (!me || me.role !== 'admin') return res.status(403).json({ error: 'Chỉ Admin được quản lý người dùng' });
+
+    if (HUB_ONLY) return res.status(400).json({ error: 'Phân quyền được quản lý ở Hub' });
 
     if (req.method === 'GET') {
       const all = (await redis.hgetall('users')) || {};
